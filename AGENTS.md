@@ -153,6 +153,33 @@ Or for clients using `url`:
 
 ---
 
+## Configuring Global Agent Instructions
+
+Registering the MCP server only exposes `add_memory`, `search_nodes`, `search_memory_facts`, and `get_episodes` — without explicit behavioral rules, most agents will rarely query or update memory on their own.
+
+Append the template at [`templates/agent-memory-instructions.md`](templates/agent-memory-instructions.md) to your coding agent's **global rules / instructions file**, and replace `<path-to-repo>` with your actual checkout directory:
+
+| Client / Agent | Common Global Rules File |
+| --- | --- |
+| Antigravity / Gemini CLI | `~/.gemini/GEMINI.md` |
+| Claude Code | `~/.claude/CLAUDE.md` |
+| OpenAI Codex CLI | `~/.codex/AGENTS.md` |
+| Cursor / Windsurf | User Rules (or `.cursor/rules/` per repo) |
+
+Example append command (Linux / WSL2):
+```bash
+cat templates/agent-memory-instructions.md >> ~/.claude/CLAUDE.md
+# Or copy into ~/.gemini/GEMINI.md / ~/.codex/AGENTS.md and replace <path-to-repo>
+```
+
+Key behaviors enforced by the template:
+1. Search `search_nodes` + `search_memory_facts` before non-trivial tasks.
+2. Save durable preferences, architectures, and procedures proactively via `add_memory` without storing secrets.
+3. Default to the unified `"main"` graph and explicitly name repositories/services in `episode_body`.
+4. Degrade gracefully if `graphiti-memory` is offline instead of blocking user work.
+
+---
+
 ## Windows + WSL2 Helper Scripts
 
 WSL2 stops background user services automatically when no WSL session stays open. The scripts in `windows/` manage a hidden keepalive (`wsl.exe -d <Distro> -- sleep infinity`) and bridge localhost ports cleanly:

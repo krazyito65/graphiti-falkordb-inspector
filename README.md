@@ -40,6 +40,12 @@ Check service status & health:
 ./scripts/status.sh
 ```
 
+## Agent Instructions (Recommended)
+
+Simply adding the MCP endpoint (`http://127.0.0.1:8000/mcp`) only exposes the tools — agents still need clear instructions telling them *when* to recall and store memories (`"main"` unified graph, no secrets, graceful fallback when offline).
+
+Copy or append **[templates/agent-memory-instructions.md](templates/agent-memory-instructions.md)** into your client's global rules file (`~/.gemini/GEMINI.md`, `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, or Cursor User Rules). See **[AGENTS.md](AGENTS.md#configuring-global-agent-instructions)** for details.
+
 ## Windows (WSL2 Helpers)
 
 PowerShell helpers in `windows/` manage a hidden WSL2 keepalive so systemd services stay running cleanly:

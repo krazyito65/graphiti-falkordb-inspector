@@ -1,50 +1,77 @@
-# Graphiti FalkorDB Visual Inspector
+# Graphiti MCP + FalkorDB + Visual Graph Inspector
 
-A lightweight, read-only single-file web inspector for [Graphiti](https://github.com/getzep/graphiti) knowledge graphs stored in FalkorDB (including native `falkordblite` or Redis/FalkorDB instances).
+An all-in-one, `uv`-powered local setup combining:
+- **FalkorDB** (running natively without Docker via `falkordblite` / `redislite`)
+- **Graphiti MCP Server** (cloned & synced cleanly via `uv` into `vendor/graphiti`)
+- **Visual Graph Inspector** (`graph_inspector.py` — read-only single-file HTTP + HTML5 Canvas UI)
+
+For complete agent/developer setup instructions, systemd configuration, and troubleshooting, see **[AGENTS.md](AGENTS.md)**.
 
 ## Features
 
-- **Zero frontend build / single Python file:** Pure Python stdlib HTTP server + embedded HTML5 Canvas UI (`graph_inspector.py`), requiring only the `falkordb` Python client.
-- **Graphiti-aware schema parsing:**
-  - Distinguishes `Entity`, `Episodic`, and `Community` labels and highlights specific entity types (`Preference`, `Procedure`, `Requirement`, `Project`, etc.).
-  - Extracts entity `summary` and custom node `attributes` cleanly alongside full raw properties.
-  - Parses bi-temporal edge facts (`fact`, `valid_at`, `invalid_at`, `expired_at`, and linked `episodes`) plus chronological episode history.
-- **Automatic embedding stripping:** Drops `*_embedding` properties and high-dimensional numeric vectors so payloads stay compact and fast to inspect.
-- **Interactive graph canvas:** Pan, zoom, drag nodes, click nodes/edges to inspect details, and switch between multiple FalkorDB graphs.
-- **Read-only:** Never modifies graph data, embeddings, or temporal edges.
+- **No Docker required:** Runs FalkorDB (`redis://127.0.0.1:6379`), Graphiti MCP (`http://127.0.0.1:8000/mcp`), and the Visual Inspector (`http://127.0.0.1:3000`) directly on Linux / WSL2 with `uv` + `systemd --user`.
+- **Graphiti-aware Visual Inspector (`graph_inspector.py`):**
+  - Displays `Entity`, `Episodic`, and `Community` nodes, custom attributes, and summaries.
+  - Inspects bi-temporal facts (`valid_at`, `invalid_at`, `expired_at`, linked `episodes`) and episode history.
+  - Strips `*_embedding` vectors automatically for fast browser rendering.
+  - Interactive pan, zoom, drag-to-arrange, and graph switching.
+- **Works with local Ollama or any OpenAI-compatible API:** Includes tuned Modelfiles (`qwen2.5:7b` + `qwen3-embedding:0.6b`) and `.env` overrides.
 
-## Quick Start
-
-Using [`uv`](https://docs.astral.sh/uv/):
+## Quick Start (Linux / WSL2)
 
 ```bash
-# Run directly after cloning (uses uv.lock / inline PEP 723 metadata)
-uv run graph_inspector.py
-
-# Or sync the project environment and run via script entrypoint
-uv sync
-uv run graphiti-falkordb-inspector
+git clone https://github.com/krazyito65/graphiti-falkordb-inspector.git ~/src/graphiti-falkordb-inspector
+cd ~/src/graphiti-falkordb-inspector
+chmod +x scripts/*.sh
+./scripts/setup-linux.sh
 ```
 
-Or run directly from GitHub without cloning:
+Using a hosted / remote OpenAI-compatible LLM instead of local Ollama?
+
+```bash
+cp config/.env.example config/.env
+# Edit config/.env with your OPENAI_API_URL, OPENAI_API_KEY, MODEL_NAME, EMBEDDER_MODEL
+./scripts/setup-linux.sh --skip-ollama
+```
+
+Check service status & health:
+
+```bash
+./scripts/status.sh
+```
+
+## Windows (WSL2 Helpers)
+
+PowerShell helpers in `windows/` manage a hidden WSL2 keepalive so systemd services stay running cleanly:
+
+```powershell
+.\windows\start-graphiti-mcp.ps1 -Distro Ubuntu-24.04
+.\windows\open-graphiti-inspector.ps1 -Distro Ubuntu-24.04
+.\windows\stop-graphiti-mcp.ps1 -Distro Ubuntu-24.04
+```
+
+## Standalone Inspector Only
+
+If you already have FalkorDB reachable over TCP and only want the web inspector UI:
 
 ```bash
 uvx --from git+https://github.com/krazyito65/graphiti-falkordb-inspector.git graphiti-falkordb-inspector
 ```
 
-Open `http://127.0.0.1:3000` in your browser.
-
-## Configuration
+## Configuration & Endpoints
 
 | Environment Variable | Default | Description |
 | --- | --- | --- |
-| `GRAPH_INSPECTOR_HOST` | `127.0.0.1` | Bind address for the web server |
-| `GRAPH_INSPECTOR_PORT` | `3000` | Port for the web server |
+| `GRAPH_INSPECTOR_HOST` | `127.0.0.1` | Bind address for the inspector web UI |
+| `GRAPH_INSPECTOR_PORT` | `3000` | Port for the inspector web UI |
 | `FALKORDB_HOST` | `127.0.0.1` | FalkorDB / Redis host |
 | `FALKORDB_PORT` | `6379` | FalkorDB / Redis port |
 | `FALKORDB_PASSWORD` | _(unset)_ | Optional FalkorDB password |
+| `FALKORDB_DATA_DIR` | `./data` | Persistence directory (`dump.rdb` + AOF) |
 
-## HTTP Endpoints
+See [config/.env.example](config/.env.example) for Graphiti MCP server environment variables.
+
+### Inspector HTTP Routes
 
 - `GET /` (or `/index.html`) — Visual graph inspector UI
 - `GET /health` — Health check (`{"status": "healthy", "service": "graphiti-inspector"}`)

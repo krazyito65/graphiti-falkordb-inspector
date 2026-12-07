@@ -1,0 +1,14 @@
+[Unit]
+Description=Graphiti FalkorDB Visual Graph Inspector
+After=network.target falkordb.service
+Wants=falkordb.service
+
+[Service]
+Type=simple
+WorkingDirectory=__REPO_DIR__
+ExecStart=__UV_BIN__ run graph_inspector.py
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target

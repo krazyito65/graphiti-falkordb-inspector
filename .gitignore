@@ -5,5 +5,10 @@ __pycache__/
 *$py.class
 *.egg-info/
 .env
+config/.env
+data/
+vendor/
+*.rdb
+*.aof
 .DS_Store
 Thumbs.db

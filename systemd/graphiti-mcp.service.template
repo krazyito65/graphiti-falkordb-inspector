@@ -1,0 +1,15 @@
+[Unit]
+Description=Graphiti MCP Server (FalkorDB + Ollama)
+After=network.target falkordb.service
+Wants=falkordb.service
+
+[Service]
+Type=simple
+WorkingDirectory=__REPO_DIR__/vendor/graphiti/mcp_server
+EnvironmentFile=__REPO_DIR__/config/.env
+ExecStart=__UV_BIN__ run main.py --config __REPO_DIR__/config/config-local-ollama-falkordb.yaml
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

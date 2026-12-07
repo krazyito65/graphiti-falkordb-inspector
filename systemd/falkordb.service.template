@@ -1,0 +1,14 @@
+[Unit]
+Description=Local FalkorDB (Graphiti backend)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=__REPO_DIR__
+Environment=FALKORDB_DATA_DIR=__REPO_DIR__/data
+ExecStart=__REPO_DIR__/scripts/run-falkordb.sh
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target

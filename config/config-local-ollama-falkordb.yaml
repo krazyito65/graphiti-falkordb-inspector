@@ -1,0 +1,70 @@
+# Local Graphiti MCP Server Configuration (FalkorDB + Ollama)
+server:
+  transport: "http"
+  host: "127.0.0.1"
+  port: 8000
+
+llm:
+  provider: "openai"
+  model: ${MODEL_NAME:graphiti-llm}
+  temperature: 0.1
+  max_tokens: 4096
+  structured_output_mode: ${LLM_STRUCTURED_OUTPUT_MODE:json_schema}
+
+  providers:
+    openai:
+      api_key: ${OPENAI_API_KEY:ollama}
+      api_url: ${OPENAI_API_URL:http://127.0.0.1:11434/v1}
+      organization_id: ""
+
+embedder:
+  provider: "openai"
+  model: ${EMBEDDER_MODEL:graphiti-embed}
+  dimensions: 1024
+
+  providers:
+    openai:
+      api_key: ${OPENAI_API_KEY:ollama}
+      api_url: ${OPENAI_API_URL:http://127.0.0.1:11434/v1}
+      organization_id: ""
+
+database:
+  provider: "falkordb"
+
+  providers:
+    falkordb:
+      uri: ${FALKORDB_URI:redis://127.0.0.1:6379}
+      password: ${FALKORDB_PASSWORD:}
+      database: ${FALKORDB_DATABASE:default_db}
+
+graphiti:
+  group_id: ${GRAPHITI_GROUP_ID:main}
+  episode_id_prefix: ${EPISODE_ID_PREFIX:}
+  user_id: ${USER_ID:mcp_user}
+  entity_types:
+    - name: "Preference"
+      description: "User preferences, choices, opinions, or selections (PRIORITIZE over most other types except User/Assistant)"
+    - name: "Requirement"
+      description: "Specific needs, features, or functionality that must be fulfilled"
+    - name: "Procedure"
+      description: "Standard operating procedures and sequential instructions"
+    - name: "SoftwareTool"
+      description: "Programming languages, frameworks, libraries, package managers, CLI tools, databases, and operating systems (e.g., Python, TypeScript, uv, FalkorDB, Ollama, Docker, Linux, WSL2)"
+    - name: "Hardware"
+      description: "Physical computing hardware and components such as GPUs, CPUs, RAM, monitors, storage drives, and peripherals"
+    - name: "Project"
+      description: "Software repositories, codebases, services, libraries, CLI tools, or team initiatives"
+    - name: "Location"
+      description: "Physical or virtual places where activities occur"
+    - name: "Event"
+      description: "Time-bound activities, occurrences, or experiences"
+    - name: "Organization"
+      description: "Companies, institutions, groups, or formal entities"
+    - name: "Document"
+      description: "Information content in various forms (books, articles, reports, etc.)"
+    - name: "Topic"
+      description: "Subject of conversation, interest, or knowledge domain (use as last resort)"
+    - name: "Person"
+      description: "An individual human referenced in the content"
+    - name: "Object"
+      description: "Physical items, tools, devices, or possessions (use as last resort)"

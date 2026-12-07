@@ -5,12 +5,26 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 SKIP_OLLAMA=0
+INSTALL_OLLAMA=0
+OLLAMA_KEEP_ALIVE_VAL="1m"
 NO_SYSTEMD=0
 UPDATE_GRAPHITI=0
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --skip-ollama) SKIP_OLLAMA=1 ;;
+    --install-ollama) INSTALL_OLLAMA=1 ;;
+    --ollama-keep-alive)
+      if [[ $# -lt 2 ]]; then
+        echo "Error: --ollama-keep-alive requires a duration argument (e.g., 1m, 5m, none)." >&2
+        exit 1
+      fi
+      OLLAMA_KEEP_ALIVE_VAL="$2"
+      shift
+      ;;
+    --ollama-keep-alive=*)
+      OLLAMA_KEEP_ALIVE_VAL="${1#*=}"
+      ;;
     --no-systemd) NO_SYSTEMD=1 ;;
     --update-graphiti) UPDATE_GRAPHITI=1 ;;
     -h|--help)
@@ -20,10 +34,13 @@ Usage: ./scripts/setup-linux.sh [OPTIONS]
 Sets up the all-in-one local Graphiti MCP + FalkorDB + Visual Graph Inspector stack using uv.
 
 Options:
-  --skip-ollama       Skip pulling Ollama models and creating graphiti-llm / graphiti-embed
-  --no-systemd        Skip rendering and enabling systemd --user services
-  --update-graphiti   Pull latest upstream commits if vendor/graphiti already exists
-  -h, --help          Show this help message
+  --install-ollama            Install Ollama via official installer (uses sudo), configure systemd
+                              OLLAMA_KEEP_ALIVE drop-in, and start Ollama before pulling models
+  --ollama-keep-alive <dur>   Ollama VRAM keep-alive duration for --install-ollama (default: 1m; 'none' skips)
+  --skip-ollama               Skip Ollama setup/model pulls (for external OpenAI-compatible APIs)
+  --no-systemd                Skip installing/enabling user systemd services
+  --update-graphiti           Pull latest upstream commits if vendor/graphiti already exists
+  -h, --help                  Show this help message
 EOF
       exit 0
       ;;
@@ -34,6 +51,16 @@ EOF
   esac
   shift
 done
+
+if [[ "$INSTALL_OLLAMA" -eq 1 && "$SKIP_OLLAMA" -eq 1 ]]; then
+  echo "Error: --install-ollama and --skip-ollama cannot be used together." >&2
+  exit 1
+fi
+
+if [[ ! "$OLLAMA_KEEP_ALIVE_VAL" =~ ^[0-9a-zA-Z.-]+$ ]]; then
+  echo "Error: invalid --ollama-keep-alive value '$OLLAMA_KEEP_ALIVE_VAL'." >&2
+  exit 1
+fi
 
 for cmd in uv git curl; do
   if ! command -v "$cmd" >/dev/null 2>&1; then
@@ -67,13 +94,43 @@ fi
 (cd "$GRAPHITI_DIR/mcp_server" && "$UV_BIN" sync)
 
 if [[ "$SKIP_OLLAMA" -eq 0 ]]; then
-  echo "[4/5] Pulling and building local Ollama models..."
+  echo "[4/5] Configuring and pulling local Ollama models..."
   if ! command -v ollama >/dev/null 2>&1; then
-    echo "Error: 'ollama' not found. Install Ollama or rerun with --skip-ollama if using a remote OpenAI-compatible API." >&2
-    exit 1
+    if [[ "$INSTALL_OLLAMA" -eq 1 ]]; then
+      echo "  Installing Ollama via official installer (requires sudo)..."
+      curl -fsSL https://ollama.com/install.sh | sh
+    else
+      echo "Error: 'ollama' not found. Rerun with --install-ollama (uses sudo) or --skip-ollama if using a remote OpenAI-compatible API." >&2
+      exit 1
+    fi
   fi
+
+  if [[ "$INSTALL_OLLAMA" -eq 1 ]]; then
+    if [[ "$NO_SYSTEMD" -eq 0 ]] && command -v systemctl >/dev/null 2>&1 && \
+       systemctl list-unit-files ollama.service >/dev/null 2>&1; then
+      if [[ "$OLLAMA_KEEP_ALIVE_VAL" != "none" ]]; then
+        sudo mkdir -p /etc/systemd/system/ollama.service.d
+        printf '[Service]\nEnvironment="OLLAMA_KEEP_ALIVE=%s"\n' "$OLLAMA_KEEP_ALIVE_VAL" | \
+          sudo tee /etc/systemd/system/ollama.service.d/override.conf >/dev/null
+      fi
+      sudo systemctl daemon-reload
+      sudo systemctl enable --now ollama.service
+      sudo systemctl restart ollama.service
+    elif ! curl -fsS http://127.0.0.1:11434/api/tags >/dev/null 2>&1; then
+      echo "  Starting 'ollama serve' in background (logs: /tmp/ollama-serve.log)..."
+      nohup ollama serve >/tmp/ollama-serve.log 2>&1 &
+    fi
+
+    for _ in $(seq 1 30); do
+      if curl -fsS http://127.0.0.1:11434/api/tags >/dev/null 2>&1; then
+        break
+      fi
+      sleep 1
+    done
+  fi
+
   if ! curl -fsS http://127.0.0.1:11434/api/tags >/dev/null 2>&1; then
-    echo "Error: Ollama daemon is not responding on http://127.0.0.1:11434. Start Ollama first or rerun with --skip-ollama." >&2
+    echo "Error: Ollama daemon is not responding on http://127.0.0.1:11434. Start Ollama first, rerun with --install-ollama, or use --skip-ollama." >&2
     exit 1
   fi
   ollama pull qwen2.5:7b

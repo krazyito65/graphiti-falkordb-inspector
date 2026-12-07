@@ -23,7 +23,8 @@ For complete agent/developer setup instructions, systemd configuration, and trou
 git clone https://github.com/krazyito65/graphiti-falkordb-inspector.git ~/src/graphiti-falkordb-inspector
 cd ~/src/graphiti-falkordb-inspector
 chmod +x scripts/*.sh
-./scripts/setup-linux.sh
+./scripts/setup-linux.sh                   # user-space only (Ollama already running)
+# or: ./scripts/setup-linux.sh --install-ollama   # also installs Ollama & sets OLLAMA_KEEP_ALIVE=1m (uses sudo)
 ```
 
 Using a hosted / remote OpenAI-compatible LLM instead of local Ollama?

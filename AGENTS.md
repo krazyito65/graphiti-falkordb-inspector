@@ -51,13 +51,20 @@ cd graphiti-falkordb-inspector
 
 ### 2. Run automated setup
 
-**With local Ollama:**
+**Fresh machine (auto-install Ollama via `sudo` + configure `OLLAMA_KEEP_ALIVE=1m`):**
+```bash
+chmod +x scripts/*.sh
+./scripts/setup-linux.sh --install-ollama
+```
+*(Pass `--ollama-keep-alive 5m` to customize VRAM unload timeout, or `none` to skip the drop-in.)*
+
+**With local Ollama already installed (user-space only, no `sudo`):**
 ```bash
 chmod +x scripts/*.sh
 ./scripts/setup-linux.sh
 ```
 
-**With an external OpenAI-compatible API (skip Ollama):**
+**With an external OpenAI-compatible API (skip Ollama, no `sudo`):**
 ```bash
 cp config/.env.example config/.env
 # Edit config/.env: set OPENAI_API_URL, OPENAI_API_KEY, MODEL_NAME, EMBEDDER_MODEL
@@ -69,11 +76,11 @@ chmod +x scripts/*.sh
 1. Syncs the root `uv` environment (`falkordb`, `falkordblite`, `graphiti-core[falkordb]`).
 2. Creates `config/.env` from `config/.env.example` if missing.
 3. Shallow-clones `https://github.com/getzep/graphiti.git` into `vendor/graphiti` and runs `uv sync` in `vendor/graphiti/mcp_server`.
-4. Pulls `qwen2.5:7b` and `qwen3-embedding:0.6b` and builds `graphiti-llm` / `graphiti-embed` from `ollama/Modelfile.*` (unless `--skip-ollama`).
+4. With `--install-ollama`, installs Ollama (if missing), configures `OLLAMA_KEEP_ALIVE`, and starts `ollama.service`; then pulls `qwen2.5:7b` and `qwen3-embedding:0.6b` and builds `graphiti-llm` / `graphiti-embed` from `ollama/Modelfile.*` (unless `--skip-ollama`).
 5. Renders `systemd/*.service.template` into `~/.config/systemd/user/`, enables all three units (`falkordb`, `graphiti-mcp`, `graphiti-inspector`), starts them, and waits for health endpoints (unless `--no-systemd`).
 
 ### 3. Optional: Limit Ollama VRAM Retention
-To unload local Ollama models quickly when idle (helpful on shared desktop GPUs):
+If you installed Ollama separately (without `--install-ollama`) and want models to unload quickly when idle:
 ```bash
 sudo systemctl edit ollama.service
 ```

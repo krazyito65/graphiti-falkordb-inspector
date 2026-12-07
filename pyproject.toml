@@ -3,7 +3,7 @@ name = "graphiti-falkordb-inspector"
 version = "0.1.0"
 description = "All-in-one local Graphiti MCP Server, FalkorDB, and read-only Visual Graph Inspector"
 readme = "README.md"
-requires-python = ">=3.12,<3.14"
+requires-python = ">=3.12,<4"
 dependencies = [
     "falkordb>=1.8.0",
     "graphiti-core[falkordb]>=0.32.0",

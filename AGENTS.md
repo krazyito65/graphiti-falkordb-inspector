@@ -33,7 +33,7 @@ No Docker containers are required.
      ```bash
      curl -LsSf https://astral.sh/uv/install.sh | sh
      ```
-   - `python`: managed automatically by `uv` (pinned to `3.14` in `.python-version`, supporting `>=3.12`).
+   - `python`: managed automatically by `uv` (pinned to `3.15` in `.python-version`, supporting `>=3.12`).
 4. **Model backend (choose one):**
    - **Local Ollama (default):** Install [Ollama](https://ollama.com) inside Linux/WSL2 and verify `ollama serve` responds on `http://127.0.0.1:11434/api/tags`.
    - **Remote / corporate OpenAI-compatible endpoint:** Skip local Ollama and configure `OPENAI_API_URL`, `OPENAI_API_KEY`, `MODEL_NAME`, and `EMBEDDER_MODEL` in `config/.env`.

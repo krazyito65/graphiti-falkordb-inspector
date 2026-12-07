@@ -1,0 +1,19 @@
+[project]
+name = "graphiti-falkordb-inspector"
+version = "0.1.0"
+description = "Read-only single-file visual web inspector for Graphiti FalkorDB knowledge graphs"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "falkordb>=1.8.0",
+]
+
+[project.scripts]
+graphiti-falkordb-inspector = "graph_inspector:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+only-include = ["graph_inspector.py"]

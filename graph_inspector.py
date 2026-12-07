@@ -1,4 +1,10 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.10"
+# dependencies = [
+#     "falkordb>=1.8.0",
+# ]
+# ///
 """Read-only visual web inspector for local Graphiti FalkorDB graphs."""
 
 from __future__ import annotations

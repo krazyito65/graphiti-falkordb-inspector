@@ -15,11 +15,21 @@ A lightweight, read-only single-file web inspector for [Graphiti](https://github
 
 ## Quick Start
 
+Using [`uv`](https://docs.astral.sh/uv/):
+
 ```bash
-python -m venv .venv
-source .venv/bin/activate   # On Windows PowerShell: .venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-python graph_inspector.py
+# Run directly after cloning (uses uv.lock / inline PEP 723 metadata)
+uv run graph_inspector.py
+
+# Or sync the project environment and run via script entrypoint
+uv sync
+uv run graphiti-falkordb-inspector
+```
+
+Or run directly from GitHub without cloning:
+
+```bash
+uvx --from git+https://github.com/krazyito65/graphiti-falkordb-inspector.git graphiti-falkordb-inspector
 ```
 
 Open `http://127.0.0.1:3000` in your browser.

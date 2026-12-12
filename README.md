@@ -24,13 +24,13 @@ For complete agent/developer setup instructions, systemd configuration, and trou
 | Python & Packaging | `Python 3.15` (`>=3.12,<4`), `uv` | `.python-version`, `pyproject.toml`, `uv.lock` | Managed automatically via `uv` |
 | Graph Database | FalkorDB via `falkordblite>=0.13.0` + `falkordb>=1.8.0` (`redis://127.0.0.1:6379`) | `scripts/run-falkordb.sh` | No Docker needed; configure with `FALKORDB_HOST`, `FALKORDB_PORT`, `FALKORDB_PASSWORD` |
 | Persistence | RDB (`--save 60 1`, `dump.rdb`) + AOF (`--appendonly yes`) in `./data` | `scripts/run-falkordb.sh` | Override location via `FALKORDB_DATA_DIR` |
-| MCP Server | Upstream `getzep/graphiti` + `graphiti-core[falkordb]>=0.32.0` (`http://127.0.0.1:8000/mcp`) | `vendor/graphiti/mcp_server`, `config/config-local-ollama-falkordb.yaml` | HTTP transport (`server.host` / `server.port`) |
+| MCP Server | Upstream `getzep/graphiti` (`v1.0.0rc1`) + `graphiti-core[falkordb]>=1.0.0rc1` (`http://127.0.0.1:8000/mcp`) | `vendor/graphiti/mcp_server`, `config/config-local-ollama-falkordb.yaml` | HTTP transport (`server.host` / `server.port`); override ref via `--graphiti-ref <ref>` |
 | Visual Inspector | `graph_inspector.py` (`http://127.0.0.1:3000`) | `pyproject.toml`, `graph_inspector.py` | Read-only stdlib HTTP + Canvas UI; override via `GRAPH_INSPECTOR_HOST`, `GRAPH_INSPECTOR_PORT` |
 | LLM Model | `graphiti-llm` (`qwen2.5:7b`, `num_ctx=12288`, `temperature=0.1`, `max_tokens=4096`, `json_schema`) | `ollama/Modelfile.llm`, `config/.env.example`, YAML config | Override via `OPENAI_API_URL`, `OPENAI_API_KEY`, `MODEL_NAME`, `LLM_STRUCTURED_OUTPUT_MODE` |
 | Embedding Model | `graphiti-embed` (`qwen3-embedding:0.6b`, `num_ctx=2048`, `dimensions=1024`) | `ollama/Modelfile.embed`, `config/.env.example`, YAML config | Override via `OPENAI_API_URL`, `EMBEDDER_MODEL` (keep `dimensions` aligned if changing model) |
 | Ollama Endpoint & VRAM | `http://127.0.0.1:11434/v1`, `OLLAMA_KEEP_ALIVE=1m` | `config/.env.example`, `scripts/setup-linux.sh` | Set `--ollama-keep-alive <dur>` (`none` skips drop-in) or point `OPENAI_API_URL` elsewhere |
 | Concurrency & Telemetry | `SEMAPHORE_LIMIT=1`, `GRAPHITI_TELEMETRY_ENABLED=false` | `config/.env.example` | Keep `1-3` for local Ollama; raise (`10-20`) for hosted OpenAI-compatible APIs |
-| Graph Namespace & Schema | `FALKORDB_DATABASE=default_db`, `GRAPHITI_GROUP_ID=main`, 13 entity types | `config/.env.example`, `config/config-local-ollama-falkordb.yaml` | Custom types: `Preference`, `Requirement`, `Procedure`, `SoftwareTool`, `Hardware`, `Project`, `Location`, `Event`, `Organization`, `Document`, `Topic`, `Person`, `Object` |
+| Graph Namespace & Schema | `FALKORDB_DATABASE=default_db`, explicit `group_id="main"` / `group_ids=["main"]` per tool call (required in Graphiti 1.0), 13 entity types | `config/.env.example`, `config/config-local-ollama-falkordb.yaml` | Custom types: `Preference`, `Requirement`, `Procedure`, `SoftwareTool`, `Hardware`, `Project`, `Location`, `Event`, `Organization`, `Document`, `Topic`, `Person`, `Object` |
 | Service Management | `systemd --user` (`falkordb`, `graphiti-mcp`, `graphiti-inspector`) | `systemd/*.service.template` | Skip via `--no-systemd`; Windows WSL2 keepalive scripts in `windows/*.ps1` |
 
 ## Quick Start (Linux / WSL2)
@@ -59,7 +59,7 @@ Check service status & health:
 
 ## Agent Instructions (Recommended)
 
-Simply adding the MCP endpoint (`http://127.0.0.1:8000/mcp`) only exposes the tools — agents still need clear instructions telling them *when* to recall and store memories (`"main"` unified graph, no secrets, graceful fallback when offline).
+Simply adding the MCP endpoint (`http://127.0.0.1:8000/mcp`) only exposes the tools — agents still need clear instructions telling them *when* to recall and store memories, and Graphiti 1.0 requires passing `group_id` / `group_ids` explicitly (e.g., `"main"`) on every tool call.
 
 Copy or append **[templates/agent-memory-instructions.md](templates/agent-memory-instructions.md)** into your client's global rules file (`~/.gemini/GEMINI.md`, `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, or Cursor User Rules). See **[AGENTS.md](AGENTS.md#configuring-global-agent-instructions)** for details.
 

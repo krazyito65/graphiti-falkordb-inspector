@@ -73,9 +73,9 @@ chmod +x scripts/*.sh
 ```
 
 `setup-linux.sh` performs these steps idempotently:
-1. Syncs the root `uv` environment (`falkordb`, `falkordblite`, `graphiti-core[falkordb]`).
+1. Syncs the root `uv` environment (`falkordb`, `falkordblite`, `graphiti-core[falkordb]>=1.0.0rc1`).
 2. Creates `config/.env` from `config/.env.example` if missing.
-3. Shallow-clones `https://github.com/getzep/graphiti.git` into `vendor/graphiti` and runs `uv sync` in `vendor/graphiti/mcp_server`.
+3. Shallow-clones `https://github.com/getzep/graphiti.git` at `v1.0.0rc1` (override via `--graphiti-ref <ref>`) into `vendor/graphiti`, runs `uv sync` in `vendor/graphiti/mcp_server`, and installs the checked-out `graphiti-core[falkordb]` package in editable mode inside `vendor/graphiti/mcp_server/.venv`.
 4. With `--install-ollama`, installs Ollama (if missing), configures `OLLAMA_KEEP_ALIVE`, and starts `ollama.service`; then pulls `qwen2.5:7b` and `qwen3-embedding:0.6b` and builds `graphiti-llm` / `graphiti-embed` from `ollama/Modelfile.*` (unless `--skip-ollama`).
 5. Renders `systemd/*.service.template` into `~/.config/systemd/user/`, enables all three units (`falkordb`, `graphiti-mcp`, `graphiti-inspector`), starts them, and waits for health endpoints (unless `--no-systemd`).
 
@@ -102,7 +102,7 @@ If your environment cannot use `systemd --user`, run `./scripts/setup-linux.sh -
 
 # Terminal 2 — Graphiti MCP Server
 set -a && source config/.env && set +a
-uv --project vendor/graphiti/mcp_server run vendor/graphiti/mcp_server/main.py \
+uv --project vendor/graphiti/mcp_server run --no-sync vendor/graphiti/mcp_server/main.py \
   --config "$PWD/config/config-local-ollama-falkordb.yaml"
 
 # Terminal 3 — Visual Graph Inspector
@@ -129,6 +129,8 @@ Start / stop / update commands:
 ./scripts/start.sh
 ./scripts/stop.sh
 ./scripts/setup-linux.sh --update-graphiti
+# Or switch to another tag/branch (for example, after v1.0.0 releases):
+# ./scripts/setup-linux.sh --update-graphiti --graphiti-ref v1.0.0
 ```
 
 ---
@@ -182,7 +184,7 @@ cat templates/agent-memory-instructions.md >> ~/.claude/CLAUDE.md
 Key behaviors enforced by the template:
 1. Search `search_nodes` + `search_memory_facts` before non-trivial tasks.
 2. Save durable preferences, architectures, and procedures proactively via `add_memory` without storing secrets.
-3. Default to the unified `"main"` graph and explicitly name repositories/services in `episode_body`.
+3. Explicitly pass `group_id: "main"` / `group_ids: ["main"]` on every tool call (required in Graphiti 1.0) and explicitly name repositories/services in `episode_body`.
 4. Degrade gracefully if `graphiti-memory` is offline instead of blocking user work.
 
 ---

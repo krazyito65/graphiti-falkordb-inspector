@@ -9,6 +9,7 @@ INSTALL_OLLAMA=0
 OLLAMA_KEEP_ALIVE_VAL="1m"
 NO_SYSTEMD=0
 UPDATE_GRAPHITI=0
+GRAPHITI_REF="v1.0.0rc1"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -26,6 +27,17 @@ while [[ $# -gt 0 ]]; do
       OLLAMA_KEEP_ALIVE_VAL="${1#*=}"
       ;;
     --no-systemd) NO_SYSTEMD=1 ;;
+    --graphiti-ref)
+      if [[ $# -lt 2 ]]; then
+        echo "Error: --graphiti-ref requires a tag or branch argument (e.g., v1.0.0rc1)." >&2
+        exit 1
+      fi
+      GRAPHITI_REF="$2"
+      shift
+      ;;
+    --graphiti-ref=*)
+      GRAPHITI_REF="${1#*=}"
+      ;;
     --update-graphiti) UPDATE_GRAPHITI=1 ;;
     -h|--help)
       cat <<'EOF'
@@ -39,7 +51,8 @@ Options:
   --ollama-keep-alive <dur>   Ollama VRAM keep-alive duration for --install-ollama (default: 1m; 'none' skips)
   --skip-ollama               Skip Ollama setup/model pulls (for external OpenAI-compatible APIs)
   --no-systemd                Skip installing/enabling user systemd services
-  --update-graphiti           Pull latest upstream commits if vendor/graphiti already exists
+  --graphiti-ref <ref>        Upstream getzep/graphiti tag or branch to install (default: v1.0.0rc1)
+  --update-graphiti           Fetch and check out --graphiti-ref if vendor/graphiti already exists
   -h, --help                  Show this help message
 EOF
       exit 0
@@ -59,6 +72,11 @@ fi
 
 if [[ ! "$OLLAMA_KEEP_ALIVE_VAL" =~ ^[0-9a-zA-Z.-]+$ ]]; then
   echo "Error: invalid --ollama-keep-alive value '$OLLAMA_KEEP_ALIVE_VAL'." >&2
+  exit 1
+fi
+
+if [[ ! "$GRAPHITI_REF" =~ ^[0-9a-zA-Z._][0-9a-zA-Z._/-]*$ ]]; then
+  echo "Error: invalid --graphiti-ref value '$GRAPHITI_REF'." >&2
   exit 1
 fi
 
@@ -83,15 +101,20 @@ else
   echo "  Keeping existing config/.env."
 fi
 
-echo "[3/5] Setting up upstream Graphiti MCP server in vendor/graphiti..."
+echo "[3/5] Setting up upstream Graphiti MCP server (${GRAPHITI_REF}) in vendor/graphiti..."
 GRAPHITI_DIR="$REPO_DIR/vendor/graphiti"
 if [[ ! -d "$GRAPHITI_DIR/.git" ]]; then
   mkdir -p "$REPO_DIR/vendor"
-  git clone --depth 1 https://github.com/getzep/graphiti.git "$GRAPHITI_DIR"
+  git clone --depth 1 --branch "$GRAPHITI_REF" https://github.com/getzep/graphiti.git "$GRAPHITI_DIR"
 elif [[ "$UPDATE_GRAPHITI" -eq 1 ]]; then
-  git -C "$GRAPHITI_DIR" pull --ff-only
+  git -C "$GRAPHITI_DIR" fetch --depth 1 origin "$GRAPHITI_REF"
+  git -C "$GRAPHITI_DIR" checkout -f FETCH_HEAD
 fi
-(cd "$GRAPHITI_DIR/mcp_server" && "$UV_BIN" sync)
+(
+  cd "$GRAPHITI_DIR/mcp_server"
+  "$UV_BIN" sync
+  "$UV_BIN" pip install --python .venv/bin/python -e "..[falkordb]"
+)
 
 if [[ "$SKIP_OLLAMA" -eq 0 ]]; then
   echo "[4/5] Configuring and pulling local Ollama models..."

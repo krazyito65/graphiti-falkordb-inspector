@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12,<4"
 dependencies = [
     "falkordb>=1.8.0",
-    "graphiti-core[falkordb]>=0.32.0",
+    "graphiti-core[falkordb]>=1.0.0rc1",
     "falkordblite>=0.13.0; sys_platform != 'win32'",
 ]
 

@@ -4,9 +4,9 @@ Use the `graphiti-memory` MCP server as your persistent knowledge graph across s
 
 ## Before Starting Non-Trivial Tasks
 
-- **Search nodes first:** Call `search_nodes` to check for relevant user preferences, procedures, requirements, and prior project context (filter `entity_types` to `["Preference", "Procedure", "Requirement"]` when helpful).
-- **Search facts too:** Call `search_memory_facts` to find relevant relationships and factual context for the current task.
-- **Inspect recent context when needed:** Use `get_episodes` if recent chronological history helps.
+- **Search nodes first:** Call `search_nodes` (with `group_ids: ["main"]`) to check for relevant user preferences, procedures, requirements, and prior project context (filter `entity_types` to `["Preference", "Procedure", "Requirement"]` when helpful).
+- **Search facts too:** Call `search_memory_facts` (with `group_ids: ["main"]`) to find relevant relationships and factual context for the current task.
+- **Inspect recent context when needed:** Use `get_episodes` (with `group_ids: ["main"]`) if recent chronological history helps.
 - **Review matches carefully:** Apply retrieved preferences, procedures, and facts before making recommendations or editing code.
 
 ## Saving New or Updated Information
@@ -21,7 +21,7 @@ Use the `graphiti-memory` MCP server as your persistent knowledge graph across s
 - **Respect retrieved preferences and procedures:** Align tool choices, coding style, and workflow steps with established graph memory unless the user asks otherwise.
 - **Explore related context:** Use `center_node_uuid` in `search_nodes` or `search_memory_facts` to traverse neighborhood relationships around a key entity.
 - **Use a single unified graph (`"main"`):**
-  - **Default to `"main"` (omit `group_id` / `group_ids`):** Store and search all personal preferences, workstation setup, project architecture, and reusable lessons in the default `"main"` graph so cross-project fixes and entities link together automatically.
+  - **Always pass `"main"` explicitly (required in Graphiti 1.0):** Graphiti 1.0 removed default groups and rejects calls without one. Pass `group_id: "main"` on single-group tools (`add_memory`, `add_triplet`, `delete_episode`, `get_entity_edge`, `delete_entity_edge`, `get_episode_entities`, `summarize_saga`) and `group_ids: ["main"]` on search/list tools (`search_nodes`, `search_memory_facts`, `get_episodes`, `build_communities`, `clear_graph`) so all preferences, workstation setup, project architecture, and cross-project lessons link together in `"main"`.
   - **Name repositories, services, and tools explicitly inside episodes:** Mention the exact repository, service, or tool name in `episode_body` (for example, `"In api-gateway..."` or `"In the local Graphiti MCP stack..."`) so Graphiti links facts to the right `Project` and `SoftwareTool` entities.
   - **Custom `group_id` only on explicit request:** Only pass a separate `group_id` if the user specifically asks for an isolated graph (valid characters: `^[a-zA-Z0-9_-]+$` — ASCII letters, digits, hyphens, and underscores only; never spaces, colons, or slashes).
 
